@@ -123,19 +123,41 @@ class DispatchTests(unittest.TestCase):
         }]
         self.assertFalse(schedule.recent_follow_up(runs, "8", at(8, 11, 30)))
 
-    def test_a_finished_scan_blocks_a_second_one_in_the_same_slot(self):
-        def request(method, url, payload, token):
-            self.assertNotEqual(method, "POST")
-            return 200, {"workflow_runs": [{
+    def test_a_finished_scan_does_not_stop_the_following_slot(self):
+        pages = [
+            {"workflow_runs": [{
                 "id": 9, "display_title": "relay", "status": "completed",
                 "event": "workflow_dispatch", "created_at": "2026-10-12T08:05:31Z",
-            }]}
+            }]},
+            {"workflow_runs": [{
+                "id": 9, "display_title": "relay", "status": "completed",
+                "event": "workflow_dispatch", "created_at": "2026-10-12T08:05:31Z",
+            }]},
+            {"workflow_runs": [
+                {
+                    "id": 9, "display_title": "relay", "status": "completed",
+                    "event": "workflow_dispatch", "created_at": "2026-10-12T08:05:31Z",
+                },
+                {"id": 10, "display_title": "relay", "status": "queued"},
+            ]},
+        ]
+        posts = []
+
+        def request(method, url, payload, token):
+            if method == "POST":
+                posts.append(payload)
+                return 204, {}
+            return 200, pages.pop(0)
 
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "8", "SCHEDULER_MODE": ""}):
             result = schedule.dispatch_next(
                 at(8, 6, 30), "example/arakawa-bot", "main", "token", request,
+                sleep=lambda _seconds: None,
             )
-        self.assertEqual(result["status"], "busy")
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(result["action"], "bridge")
+        self.assertEqual(posts[0]["inputs"]["wait_seconds"], "240")
+        self.assertEqual(result["run_id"], 10)
 
     def test_an_active_relay_is_not_duplicated(self):
         def request(method, url, payload, token):
