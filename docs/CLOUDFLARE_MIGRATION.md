@@ -4,7 +4,7 @@ Cloudflare Workersで定期的にGitHub Actionsを起動します。取得・予
 
 ## 現在の状態
 
-起動設定はリポジトリ上で切り替えています。`cloudflare/wrangler.jsonc` の `ENABLED` は `true`、`BOOKING_ENABLED` は `false` です。自動予約は、10分間隔の起動を確認してから有効にします。実サイトの予約完了画面は未確認です。
+起動設定はリポジトリ上で切り替えています。`cloudflare/wrangler.jsonc` の `ENABLED` は `true`、`BOOKING_ENABLED` は `false` です。自動予約は、5分間隔の起動を確認してから有効にします。実サイトの予約完了画面は未確認です。
 
 Cloudflareへのデプロイ、`GITHUB_TOKEN` の登録、GitHub変数 `SCHEDULER_MODE` は、この作業環境から変更できません。ログインと権限の設定は後で行います。反映前は次の状態です。
 
@@ -14,7 +14,7 @@ Cloudflareへのデプロイ、`GITHUB_TOKEN` の登録、GitHub変数 `SCHEDULE
 
 単体テストでは外部アクセス・予約・メール送信をモックしています。
 
-CloudflareはUTCの `7,17,27,37,47,57 * * * *` で、24時間、10分ごとに起動します。都立botの毎時0分・30分とは起動時刻が重なりません。
+CloudflareはUTCの `2,7,12,17,22,27,32,37,42,47,52,57 * * * *` で、24時間、5分ごとに起動します。都立botの毎時0分・30分とは起動時刻が重なりません。
 
 ## 1. GitHub Secretsを用意する
 
@@ -83,7 +83,7 @@ Secret一覧に `GITHUB_TOKEN` の名前があることを確認します。一�
 2. `cloudflare/wrangler.jsonc` の `ENABLED` は `true` です。`BOOKING_ENABLED` は `false` のままデプロイします。
 3. `npm run deploy` を実行します。設定の反映には最大15分ほどかかる場合があります。
 4. 定期実行がGitHubに `workflow_dispatch` として現れ、`Run notifier` が成功することを確認します。
-5. 10分間隔で複数回起動されていることを確認したら、`BOOKING_ENABLED=true` に変更して再度デプロイします。
+5. 5分間隔で複数回起動されていることを確認したら、`BOOKING_ENABLED=true` に変更して再度デプロイします。
 
 `SCHEDULER_MODE=cloudflare` では、GitHubのschedule由来のジョブはスキップされます。Cloudflareのdispatchと手動実行を受け付けます。Cloudflareへ切り替えてもGitHubの実行環境や区のサイトの障害は残ります。
 
@@ -111,12 +111,12 @@ Cloudflareは `source` と `dry_run` をGitHubへ送ります。修正PRが未�
 
 確認項目：
 
-- CloudflareのCron Past Events/ログで約10分ごとに起動を確認。
+- CloudflareのCron Past Events/ログで約5分ごとに起動を確認。
 - GitHubの実行履歴で `event=workflow_dispatch` と時刻を確認。
 - 同じ時間にscheduleとdispatchの両方の予約処理が動いていないことを確認。
 - エラーでActionsが失敗表示になり、予約途中の場合は予約一覧を確認。
 
-戻す場合は、Cloudflareの `ENABLED=false` にしてデプロイしたあと、GitHubの `SCHEDULER_MODE=github` に戻します。GitHubの10分スケジュールを使用しますが、以前の数時間の起動遅延が再発する可能性は残ります。
+戻す場合は、Cloudflareの `ENABLED=false` にしてデプロイしたあと、GitHubの `SCHEDULER_MODE=github` に戻します。GitHubの5分スケジュールを使用しますが、以前の数時間の起動遅延が再発する可能性は残ります。
 
 ## テスト
 

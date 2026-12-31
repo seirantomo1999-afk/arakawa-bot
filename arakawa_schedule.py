@@ -1,4 +1,4 @@
-"""Keep notifier runs on the 10-minute marks GitHub's scheduler drops."""
+"""Keep notifier runs on the 5-minute marks GitHub's scheduler drops."""
 from __future__ import annotations
 
 import json
@@ -11,14 +11,14 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
-# Every UTC hour, so the 10-minute marks run all day.
-# :07 keeps Arakawa off the metro bot's :00 and :30 starts.
+# Every UTC hour, so the 5-minute marks run all day.
+# :02/:07 keeps Arakawa off the metro bot's :00 and :30 starts.
 WINDOW_HOURS = frozenset(range(24))
-SLOT_MINUTES = (7, 17, 27, 37, 47, 57)
+SLOT_MINUTES = (2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57)
 # A second bridge must not start another scan for a slot that just ran.
-# This window must stay shorter than the 10-minute interval, or the next
+# This window must stay shorter than the 5-minute interval, or the next
 # slot is treated as a duplicate of the scan that just finished.
-SLOT_GUARD_SECONDS = 8 * 60
+SLOT_GUARD_SECONDS = 3 * 60
 # Wake this long before the slot so the follow-up still targets that slot.
 DUE_TOLERANCE_SECONDS = 90
 # Stay under the 6-hour job limit, including checkout and the next dispatch.
@@ -32,7 +32,7 @@ API = "https://api.github.com"
 
 
 def next_slot(now: datetime) -> datetime:
-    """Return the next 10-minute mark inside the cron window, strictly after now."""
+    """Return the next 5-minute mark inside the cron window, strictly after now."""
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     now = now.astimezone(timezone.utc)
@@ -52,7 +52,7 @@ def follow_up(now: datetime, after_scan: bool = False) -> tuple[str, int]:
     """Decide whether to scan now or sleep toward the next slot.
 
     The sleep stops one tolerance before the slot. Sleeping until the slot
-    itself would make the next decision skip it and wait another 10 minutes.
+    itself would make the next decision skip it and wait another 5 minutes.
     A scan that finishes inside that tolerance must not start another scan
     for the same slot.
     """
@@ -80,7 +80,7 @@ def run_labels(run: dict) -> set[str]:
 
 
 def schedule_is_redundant(run_id: str, runs: list[dict]) -> bool:
-    """True when a schedule firing would duplicate a live 10-minute chain."""
+    """True when a schedule firing would duplicate a live 5-minute chain."""
     for run in runs:
         if str(run.get("id")) == str(run_id):
             continue
@@ -183,7 +183,7 @@ def created_at(run: dict) -> datetime | None:
 
 
 def recent_follow_up(runs: list[dict], current_id: str, now: datetime, window: int = SLOT_GUARD_SECONDS) -> bool:
-    """True when this 10-minute slot already has a relay, including a finished one."""
+    """True when this 5-minute slot already has a relay, including a finished one."""
     now = now.astimezone(timezone.utc)
     for run in runs:
         if str(run.get("id")) == str(current_id):
@@ -246,7 +246,7 @@ def sleep_until_due(
     """Sleep toward the next slot, using the clock rather than a stale duration.
 
     The job may start late. A fixed sleep counted from dispatch time would then
-    wake up after the slot and skip that 10-minute run.
+    wake up after the slot and skip that 5-minute run.
     """
     now_fn = now_fn or (lambda: datetime.now(timezone.utc))
     started = monotonic()
