@@ -224,8 +224,12 @@ def dispatch_next(now: datetime, repository: str, ref: str, token: str, request,
         return {"status": "busy"}
     action, wait = follow_up(now, after_scan=after_scan)
     if action == "scan" and recent_follow_up(recent, current, now):
-        print("a scan for this slot already started; not dispatching another", flush=True)
-        return {"status": "busy"}
+        # The nearby slot was already scanned. Stopping here drops every later
+        # slot, because nothing else is left to dispatch the next relay.
+        later = next_slot(next_slot(now))
+        delay = int((later - now.astimezone(timezone.utc)).total_seconds())
+        action, wait = "bridge", min(max(delay - DUE_TOLERANCE_SECONDS, 1), MAX_BRIDGE_SECONDS)
+        print("nearby slot already scanned; keeping the chain on the following slot", flush=True)
     slot = next_slot(now).astimezone(JST)
     print(f"next slot {slot:%Y-%m-%d %H:%M} JST via {action} wait={wait}", flush=True)
     known = {str(run.get("id")) for run in recent}
