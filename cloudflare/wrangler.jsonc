@@ -6,7 +6,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  "triggers": { "crons": ["7,37 * * * *"] },
+  "triggers": { "crons": ["7,17,27,37,47,57 * * * *"] },
   "vars": {
     "GITHUB_REPOSITORY": "seirantomo1999-afk/arakawa-bot",
     "GITHUB_WORKFLOW": "notify.yml",
