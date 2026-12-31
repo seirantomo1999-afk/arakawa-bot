@@ -17,11 +17,11 @@ on:
         default: "0"
         description: relayが次の実行まで待つ秒数
   schedule:
-    # GitHubのscheduleは30分枠の多くを遅延・破棄する。
+    # GitHubのscheduleは5分枠の多くを遅延・破棄する。
     # ここでのcronは最初の起動と、relayが切れたときの再開用。
-    # 30分間隔そのものはrelayが :07 と :37 へ、24時間つなぐ。
+    # 5分間隔そのものはrelayが :02/:07/:12/:17/:22/:27/:32/:37/:42/:47/:52/:57 へ、24時間つなぐ。
     # Cloudflareへ切替後はSCHEDULER_MODEによりscheduleとrelayを止める。
-    - cron: "7,37 * * * *"
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
 
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
-      - name: Skip while a 30-minute relay is active
+      - name: Skip while a 5-minute relay is active
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
