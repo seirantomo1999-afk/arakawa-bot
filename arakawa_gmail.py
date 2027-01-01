@@ -77,10 +77,7 @@ def messages_for_result(result):
         messages.append(("【自動通知】荒川区テニスコート 予約が完了しました", body))
     elif result.returncode == 0 and hits:
         messages.append(("【自動通知】荒川区テニスコート 休日空き状況", "\n".join(hits)))
-    if result.returncode != 0:
-        body = f"巡回に失敗しました（終了コード: {result.returncode}）。\n予約操作の途中だった場合は区の予約一覧を確認してください。"
-        body += "\n\n--- stderr ---\n" + _text(result.stderr)[-5000:]
-        messages.append(("【エラー】荒川区テニスコートスクレイピング失敗", _redact(body)))
+    # Scrape failures are counted in the daily summary instead of mailed immediately.
     return messages
 
 

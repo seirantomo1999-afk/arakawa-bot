@@ -126,6 +126,26 @@ jobs:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
           CHROMEDRIVER_PATH: ${{ steps.chrome.outputs.chromedriver-path }}
         run: python arakawa_gmail.py
+      - name: Restore daily summary marker
+        if: always() && !cancelled()
+        uses: actions/cache/restore@v4
+        with:
+          path: .daily-summary
+          key: arakawa-daily-summary-${{ github.run_id }}
+          restore-keys: |
+            arakawa-daily-summary-
+      - name: Send daily summary
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 arakawa_daily_summary.py
+      - name: Save daily summary marker
+        if: always() && !cancelled() && hashFiles('.daily-summary/sent') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .daily-summary
+          key: arakawa-daily-summary-${{ github.run_id }}
       - name: Schedule next run
         if: always() && !cancelled() && (github.event_name == 'schedule' || inputs.source == 'relay')
         env:

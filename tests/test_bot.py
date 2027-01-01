@@ -215,16 +215,16 @@ class NotificationTests(unittest.TestCase):
     def test_partial_booking_success_is_not_lost_on_later_error(self):
         result = subprocess.CompletedProcess([], 1, "BOOKED: 10/17 コート\nBOOKED: 10/17 コート\n", "later failure")
         messages = mail.messages_for_result(result)
-        self.assertEqual(len(messages), 2)
+        self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0][1].count("10/17 コート"), 1)
-        self.assertIn("エラー", messages[1][0])
+        self.assertNotIn("エラー", messages[0][0])
 
     def test_scraper_error_makes_actions_fail(self):
         with patch.object(mail, "get_service", return_value=Mock()), \
              patch.object(mail, "run_scraper", return_value=subprocess.CompletedProcess([], 1, "", "failed")), \
              patch.object(mail, "send_message") as send:
             self.assertEqual(mail.main(), 1)
-            send.assert_called_once()
+            send.assert_not_called()
 
     def test_notification_error_makes_actions_fail(self):
         with patch.object(mail, "get_service", return_value=Mock()), \
@@ -237,7 +237,7 @@ class NotificationTests(unittest.TestCase):
         with patch.object(mail.subprocess, "run", side_effect=error):
             result = mail.run_scraper()
         self.assertEqual(result.returncode, 124)
-        self.assertEqual(len(mail.messages_for_result(result)), 2)
+        self.assertEqual(len(mail.messages_for_result(result)), 1)
 
     def test_actions_annotation_hides_the_password(self):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -253,8 +253,8 @@ class NotificationTests(unittest.TestCase):
     def test_error_message_does_not_include_reservation_password(self):
         with patch.dict(os.environ, {"ARAKAWA_PASSWORD":"fake-private-password"}):
             result = subprocess.CompletedProcess([], 1, "", "failed fake-private-password")
-            body = mail.messages_for_result(result)[0][1]
-            self.assertNotIn("fake-private-password", body)
+            self.assertEqual(mail.messages_for_result(result), [])
+            self.assertNotIn("fake-private-password", mail._redact(result.stderr))
 
 
 if __name__ == "__main__":
