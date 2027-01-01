@@ -18,6 +18,7 @@ venv/
 !.env.example
 __pycache__/
 *.pyc
+.daily-summary/
 node_modules/
 .wrangler/
 .dev.vars*
